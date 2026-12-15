@@ -107,6 +107,7 @@ import com.amaze.filemanager.filesystem.files.FileUtils;
 import com.amaze.filemanager.filesystem.ftp.NetCopyClientConnectionPool;
 import com.amaze.filemanager.filesystem.ftp.NetCopyConnectionInfo;
 import com.amaze.filemanager.filesystem.ssh.SshClientUtils;
+import com.amaze.filemanager.home.HomeDestination;
 import com.amaze.filemanager.ui.ExtensionsKt;
 import com.amaze.filemanager.ui.activities.superclasses.PermissionsActivity;
 import com.amaze.filemanager.ui.dialogs.AlertDialog;
@@ -135,6 +136,7 @@ import com.amaze.filemanager.ui.views.CustomZoomFocusChange;
 import com.amaze.filemanager.ui.views.appbar.AppBar;
 import com.amaze.filemanager.ui.views.drawer.Drawer;
 import com.amaze.filemanager.utils.AppConstants;
+import com.amaze.filemanager.utils.AppUpdateSettings;
 import com.amaze.filemanager.utils.BookSorter;
 import com.amaze.filemanager.utils.ContextCompatExtKt;
 import com.amaze.filemanager.utils.DataUtils;
@@ -345,13 +347,23 @@ public class MainActivity extends PermissionsActivity
   private static final String INTENT_ACTION_OPEN_APP_MANAGER =
       "com.amaze.filemanager.openAppManager";
 
+  private @Nullable HomeDestination homeDestination;
+  private boolean homeDataReady;
+  private boolean openHomeOverlay;
+
   /** Called when the activity is first created. */
   @Override
   public void onCreate(final Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.main_toolbar);
+    homeDestination = HomeDestination.fromIntent(getIntent());
+    if (homeDestination != null && startHomeActivity(homeDestination)) {
+      finish();
+      return;
+    }
 
-    intent = getIntent();
+    setContentView(R.layout.main_toolbar);
+    intent = homeDestination == null ? getIntent() : homeFileIntent(homeDestination);
+    openHomeOverlay = savedInstanceState == null && isHomeOverlay();
 
     dataUtils = DataUtils.getInstance();
     if (savedInstanceState != null) {
@@ -450,18 +462,52 @@ public class MainActivity extends PermissionsActivity
 
               @Override
               public void onComplete() {
-                drawer.refreshDrawer();
-                invalidateFragmentAndBundle(savedInstanceState, false);
+                onHomeDataReady(savedInstanceState);
               }
 
               @Override
               public void onError(@NonNull Throwable e) {
                 LOG.error("Error setting up DataUtils", e);
-                drawer.refreshDrawer();
-                invalidateFragmentAndBundle(savedInstanceState, false);
+                onHomeDataReady(savedInstanceState);
               }
             });
     initStatusBarResources(findViewById(R.id.drawer_layout));
+  }
+
+  private void onHomeDataReady(Bundle savedInstanceState) {
+    if (isFinishing() || isDestroyed()) return;
+
+    homeDataReady = true;
+    drawer.refreshDrawer();
+    invalidateFragmentAndBundle(savedInstanceState, false);
+  }
+
+  private boolean startHomeActivity(HomeDestination destination) {
+    Intent target = destination.activityIntent(this);
+    if (target == null) return false;
+
+    startActivity(target);
+    return true;
+  }
+
+  private Intent homeFileIntent(HomeDestination destination) {
+    switch (destination) {
+      case STORAGE:
+        return new Intent(Intent.ACTION_MAIN)
+            .putExtra("path", Environment.getExternalStorageDirectory().getAbsolutePath());
+      case RECENT:
+        return new Intent(INTENT_ACTION_OPEN_RECENT);
+      case APPS:
+        return new Intent(INTENT_ACTION_OPEN_APP_MANAGER);
+      case FTP:
+        return new Intent(INTENT_ACTION_OPEN_FTP_SERVER);
+      default:
+        return new Intent(Intent.ACTION_MAIN);
+    }
+  }
+
+  private boolean isHomeOverlay() {
+    return homeDestination == HomeDestination.SEARCH || homeDestination == HomeDestination.NETWORK;
   }
 
   public void invalidateFragmentAndBundle(Bundle savedInstanceState, boolean isCloudRefresh) {
@@ -503,6 +549,23 @@ public class MainActivity extends PermissionsActivity
 
         drawer.deselectEverything();
         transaction3.commit();
+      } else if (openHomeOverlay && !isCloudRefresh) {
+        openHomeOverlay = false;
+        if (getCurrentMainFragment() == null) goToMain(null);
+        HomeDestination destination = homeDestination;
+        getWindow()
+            .getDecorView()
+            .post(
+                () -> {
+                  if (destination != homeDestination || isFinishing()) return;
+
+                  if (destination == HomeDestination.SEARCH) {
+                    getAppbar().getSearchView().revealSearchView(false);
+                  } else if (getSupportFragmentManager().findFragmentByTag(SmbConnectDialog.TAG)
+                      == null) {
+                    showSMBDialog("", "", false);
+                  }
+                });
       } else {
         if (path != null && path.length() > 0) {
           HybridFile file = new HybridFile(OpenMode.UNKNOWN, path);
@@ -646,6 +709,7 @@ public class MainActivity extends PermissionsActivity
     } else if (actionIntent.equals(Intent.ACTION_VIEW)) {
       // zip viewer intent
       Uri uri = intent.getData();
+      if (uri == null) return;
 
       if (type != null
           && (type.equals(ARGS_INTENT_ACTION_VIEW_MIME_FOLDER)
@@ -962,13 +1026,25 @@ public class MainActivity extends PermissionsActivity
     if (getAppbar().getSearchView().isShown()) {
       // hide search view if visible, with an animation
       getAppbar().getSearchView().hideSearchView();
+    } else if (homeDestination == HomeDestination.FTP && fragment instanceof FtpServerFragment
+        || homeDestination == HomeDestination.APPS && fragment instanceof AppsListFragment) {
+      moveTaskToBack(true);
     } else if (fragment instanceof TabFragment) {
       if (floatingActionButton.isOpen()) {
         floatingActionButton.close(true);
       } else {
         executeWithMainFragment(
             mainFragment -> {
-              mainFragment.goBack();
+              String currentPath = mainFragment.getCurrentPath();
+              if (!getListItemSelected()
+                  && (homeDestination == HomeDestination.RECENT && "6".equals(currentPath)
+                      || homeDestination == HomeDestination.STORAGE
+                          && path != null
+                          && path.equals(currentPath))) {
+                moveTaskToBack(true);
+              } else {
+                mainFragment.goBack();
+              }
               return null;
             });
       }
@@ -1017,6 +1093,10 @@ public class MainActivity extends PermissionsActivity
   }
 
   public void exit() {
+    if (homeDestination != null) {
+      moveTaskToBack(true);
+      return;
+    }
     if (backPressedToExitOnce) {
       NetCopyClientConnectionPool.INSTANCE.shutdown();
       finish();
@@ -1400,6 +1480,7 @@ public class MainActivity extends PermissionsActivity
   @Override
   public void onResume() {
     super.onResume();
+    AppUpdateSettings.check(this, false);
     if (materialDialog != null && !materialDialog.isShowing()) {
       materialDialog.show();
       materialDialog = null;
@@ -2035,6 +2116,22 @@ public class MainActivity extends PermissionsActivity
   @Override
   public void onNewIntent(Intent i) {
     super.onNewIntent(i);
+    HomeDestination destination = HomeDestination.fromIntent(i);
+    if (destination != null && startHomeActivity(destination)) return;
+
+    setIntent(i);
+    homeDestination = destination;
+    openHomeOverlay = isHomeOverlay();
+    if (destination != null) {
+      intent = homeFileIntent(destination);
+      path = intent.getStringExtra("path");
+      if (homeDataReady) {
+        drawer.close();
+        invalidateFragmentAndBundle(null, false);
+      }
+      return;
+    }
+
     intent = i;
     path = i.getStringExtra("path");
 

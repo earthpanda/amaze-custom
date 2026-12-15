@@ -27,6 +27,7 @@ import android.widget.Toast
 import androidx.preference.Preference
 import com.amaze.filemanager.R
 import com.amaze.filemanager.ui.activities.AboutActivity
+import com.amaze.filemanager.utils.AppUpdateSettings
 import com.amaze.filemanager.utils.Utils
 
 class PrefsFragment : BasePrefsFragment() {
@@ -65,6 +66,12 @@ class PrefsFragment : BasePrefsFragment() {
         findPreference<Preference>("backup")?.onPreferenceClickListener =
             Preference.OnPreferenceClickListener {
                 activity.pushFragment(BackupPrefsFragment())
+                true
+            }
+
+        findPreference<Preference>("check_app_update")?.onPreferenceClickListener =
+            Preference.OnPreferenceClickListener {
+                AppUpdateSettings.check(activity, interactive = true)
                 true
             }
 

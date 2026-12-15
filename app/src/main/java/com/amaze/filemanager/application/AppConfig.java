@@ -47,6 +47,7 @@ import com.amaze.filemanager.ui.provider.UtilitiesProvider;
 import com.amaze.filemanager.utils.ScreenUtils;
 import com.amaze.trashbin.TrashBin;
 import com.amaze.trashbin.TrashBinConfig;
+import com.example.appupdater.AppUpdater;
 
 import android.app.Activity;
 import android.app.Application;
@@ -99,6 +100,7 @@ public class AppConfig extends GlideApplication {
     AppCompatDelegate.setCompatVectorFromResourcesEnabled(
         true); // selector in srcCompat isn't supported without this
     instance = this;
+    AppUpdater.cleanupInstalled(this);
 
     CustomSshJConfig.init();
     explorerDatabase = ExplorerDatabase.initialize(this);

@@ -202,7 +202,10 @@ public class LoadFilesListTask
     if (list != null
         && !(openmode == OpenMode.CUSTOM
             && (("5").equals(path) || ("6").equals(path) || ("7").equals(path)))) {
-      postListCustomPathProcess(list, mainFragmentViewModel);
+      // The media cache can give the same list to overlapping tab loads.
+      List<LayoutElementParcelable> sortedList = new ArrayList<>(list);
+      postListCustomPathProcess(sortedList, mainFragmentViewModel);
+      return new Pair<>(openmode, sortedList);
     }
 
     return new Pair<>(openmode, list);

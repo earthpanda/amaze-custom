@@ -1,6 +1,9 @@
 tasks.register("setupRustAndroidLocal") {
 
     onlyIf { System.getenv("GITHUB_ACTIONS") == null }
+    def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
+    def userHome = System.getProperty("user.home")
+    def rustupPath = new File(userHome, isWindows ? ".cargo/bin/rustup.exe" : ".cargo/bin/rustup")
 
     doFirst {
         println("Setting up Rust for Android build...")
@@ -10,12 +13,6 @@ tasks.register("setupRustAndroidLocal") {
     def rustupExists = {
 
         // First check common installation path
-        def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
-        def home = System.getProperty("user.home")
-        def rustupPath = isWindows
-                ? new File(home, ".cargo/bin/rustup.exe")
-                : new File(home, ".cargo/bin/rustup")
-
         if (rustupPath.exists() && rustupPath.canExecute()) {
             return true
         }
@@ -37,9 +34,42 @@ tasks.register("setupRustAndroidLocal") {
     }
 
     doLast {
-        exec {
-            workingDir file(rootProject.project("file_operations").projectDir)
-            commandLine("env", "bash", "setup_rust_android.sh")
+        def projectDir = file(rootProject.project("file_operations").projectDir)
+        if (isWindows) {
+            exec {
+                workingDir projectDir
+                commandLine(
+                        rustupPath.isFile() ? rustupPath.absolutePath : "rustup",
+                        "target", "add",
+                        "aarch64-linux-android",
+                        "armv7-linux-androideabi",
+                        "i686-linux-android",
+                        "x86_64-linux-android")
+            }
+
+            def ndkPath = new File(
+                    android.sdkDirectory,
+                    "ndk/${libs.versions.ndk.get()}/toolchains/llvm/prebuilt/windows-x86_64/bin"
+                            .toString())
+            if (!ndkPath.isDirectory()) {
+                throw new GradleException("NDK toolchain not found at ${ndkPath}")
+            }
+            def replacements = [
+                    "{{NDK_PATH}}"         : ndkPath.absolutePath.replace("\\", "/"),
+                    "{{API_LEVEL}}"        : libs.versions.minSdk.get(),
+                    "{{EXE_SUFFIX}}"       : ".cmd",
+                    "{{PLATFORM}}"         : "windows-x86_64",
+                    "{{NDK_VERSION}}"      : libs.versions.ndk.get(),
+                    "{{ANDROID_SDK_PATH}}" : android.sdkDirectory.absolutePath.replace("\\", "/"),
+            ]
+            def template = new File(projectDir, ".cargo/config.toml.template").text
+            replacements.each { key, value -> template = template.replace(key, value) }
+            new File(projectDir, ".cargo/config.toml").text = template
+        } else {
+            exec {
+                workingDir projectDir
+                commandLine("env", "bash", "setup_rust_android.sh")
+            }
         }
         println("Rust targets for Android have been set up successfully.")
     }

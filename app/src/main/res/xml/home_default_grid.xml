@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<grid title="@string/home_title">
+    <item
+        id="storage"
+        title="@string/home_storage_title"
+        subtitle="@string/home_storage_subtitle"
+        actionId="storage"
+        image="@drawable/home_storage" />
+    <item
+        id="recent"
+        title="@string/home_recent_title"
+        subtitle="@string/home_recent_subtitle"
+        actionId="recent"
+        image="@drawable/home_recent"
+        showCaption="true" />
+    <item
+        id="apps"
+        title="@string/home_apps_title"
+        subtitle="@string/home_apps_subtitle"
+        actionId="apps"
+        image="@drawable/home_apps"
+        showCaption="true" />
+    <item
+        id="ftp"
+        title="@string/home_ftp_title"
+        subtitle="@string/home_ftp_subtitle"
+        actionId="ftp"
+        image="@drawable/home_ftp"
+        group="@string/home_group_tools"
+        imageAsBackground="true" />
+    <item
+        id="search"
+        title="@string/home_search_title"
+        subtitle="@string/home_search_subtitle"
+        actionId="search"
+        image="@drawable/home_search"
+        group="@string/home_group_tools"
+        imageAsBackground="true" />
+    <item
+        id="network"
+        title="@string/home_network_title"
+        subtitle="@string/home_network_subtitle"
+        actionId="network"
+        image="@drawable/home_network"
+        group="@string/home_group_tools"
+        imageAsBackground="true" />
+    <item
+        id="settings"
+        title="@string/home_settings_title"
+        actionId="settings"
+        image="@drawable/home_settings"
+        group="@string/home_group_system"
+        imageAsBackground="true" />
+    <item
+        id="about"
+        title="@string/home_about_title"
+        actionId="about"
+        image="@drawable/home_about"
+        group="@string/home_group_system"
+        imageAsBackground="true" />
+    <item
+        id="update"
+        title="@string/home_update_title"
+        actionId="update"
+        image="@drawable/home_update"
+        group="@string/home_group_system"
+        imageAsBackground="true" />
+</grid>

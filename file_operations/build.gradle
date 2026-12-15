@@ -55,7 +55,7 @@ cargo {
     // Optional: Use cargo and rustc from the path
     rustcCommand = "rustc"
     cargoCommand = "cargo"
-    pythonCommand = "python3"
+    pythonCommand = System.getProperty("os.name").toLowerCase().contains("windows") ? "python" : "python3"
 }
 
 kotlin {

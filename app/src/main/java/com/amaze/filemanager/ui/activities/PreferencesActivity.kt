@@ -34,12 +34,14 @@ import androidx.fragment.app.FragmentTransaction
 import androidx.fragment.app.commit
 import com.afollestad.materialdialogs.folderselector.FolderChooserDialog
 import com.amaze.filemanager.R
+import com.amaze.filemanager.home.HomeDestination
 import com.amaze.filemanager.ui.activities.superclasses.ThemedActivity
 import com.amaze.filemanager.ui.colors.ColorPreferenceHelper
 import com.amaze.filemanager.ui.fragments.preferencefragments.BasePrefsFragment
 import com.amaze.filemanager.ui.fragments.preferencefragments.PreferencesConstants
 import com.amaze.filemanager.ui.fragments.preferencefragments.PrefsFragment
 import com.amaze.filemanager.ui.theme.AppTheme
+import com.amaze.filemanager.utils.AppUpdateSettings
 import com.amaze.filemanager.utils.PreferenceUtils
 import com.amaze.filemanager.utils.Utils
 import com.readystatesoftware.systembartint.SystemBarTintManager
@@ -75,12 +77,20 @@ class PreferencesActivity : ThemedActivity(), FolderChooserDialog.FolderCallback
                 .beginTransaction()
                 .replace(R.id.preferences_container, fragment)
                 .commit()
+            if (HomeDestination.fromIntent(intent) == HomeDestination.UPDATE) {
+                AppUpdateSettings.check(this, interactive = true)
+            }
         }
     }
 
     override fun onBackPressed() {
         if (supportFragmentManager.backStackEntryCount > 0) {
             supportFragmentManager.popBackStack()
+            return
+        }
+
+        if (HomeDestination.fromIntent(intent) in listOf(HomeDestination.SETTINGS, HomeDestination.UPDATE)) {
+            finish()
             return
         }
 
@@ -104,7 +114,7 @@ class PreferencesActivity : ThemedActivity(), FolderChooserDialog.FolderCallback
     override fun recreate() {
         val bundle = Bundle()
         onSaveInstanceState(bundle)
-        val intent = Intent(this, javaClass)
+        val intent = Intent(intent).setClass(this, javaClass)
         intent.putExtra(SAVED_INSTANCE_STATE_KEY, bundle)
 
         finish()

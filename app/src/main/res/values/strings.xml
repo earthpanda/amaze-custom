@@ -23,6 +23,26 @@
     tools:ignore="MissingTranslation"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Amaze File Manager</string>
+    <string name="app_custom_name" translatable="false">Amaze 文件管理器 定制版</string>
+    <string name="check_app_update">Check for updates</string>
+    <string name="home_title">Amaze File Manager</string>
+    <string name="home_group_tools">Connections and search</string>
+    <string name="home_group_system">System and updates</string>
+    <string name="home_storage_title">Internal storage</string>
+    <string name="home_storage_subtitle">Browse files and folders</string>
+    <string name="home_recent_title">Recent files</string>
+    <string name="home_recent_subtitle">View recently used files</string>
+    <string name="home_apps_title">App manager</string>
+    <string name="home_apps_subtitle">View installed apps</string>
+    <string name="home_ftp_title">FTP server</string>
+    <string name="home_ftp_subtitle">Share files on the local network</string>
+    <string name="home_search_title">File search</string>
+    <string name="home_search_subtitle">Search by name</string>
+    <string name="home_network_title">Network storage</string>
+    <string name="home_network_subtitle">Connect to an SMB share</string>
+    <string name="home_settings_title">Settings</string>
+    <string name="home_about_title">About Amaze</string>
+    <string name="home_update_title">Check for updates</string>
     <string name="drawer_open">Open navigation drawer</string>
     <string name="drawer_close">Close navigation drawer</string>
     <string name="icon">icon</string>

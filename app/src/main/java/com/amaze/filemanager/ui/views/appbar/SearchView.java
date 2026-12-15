@@ -387,6 +387,10 @@ public class SearchView {
 
   /** show search view with a circular reveal animation */
   public void revealSearchView() {
+    revealSearchView(true);
+  }
+
+  public void revealSearchView(boolean animate) {
     final int START_RADIUS = 16;
     int endRadius = Math.max(appbar.getToolbar().getWidth(), appbar.getToolbar().getHeight());
 
@@ -395,13 +399,10 @@ public class SearchView {
     clearRecyclerView();
 
     Animator animator;
-    if (SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+    View searchItem = appbar.getToolbar().findViewById(R.id.search);
+    searchViewEditText.setText("");
+    if (animate && searchItem != null && SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
       int[] searchCoords = new int[2];
-      View searchItem =
-          appbar
-              .getToolbar()
-              .findViewById(R.id.search); // It could change position, get it every time
-      searchViewEditText.setText("");
       searchItem.getLocationOnScreen(searchCoords);
       animator =
           ViewAnimationUtils.createCircularReveal(
@@ -422,7 +423,7 @@ public class SearchView {
     mainActivity.hideFab();
 
     animator.setInterpolator(new AccelerateDecelerateInterpolator());
-    animator.setDuration(600);
+    animator.setDuration(animate ? 600 : 0);
     searchViewLayout.setVisibility(View.VISIBLE);
     animator.start();
     animator.addListener(
@@ -529,13 +530,11 @@ public class SearchView {
     final int END_RADIUS = 16;
     int startRadius = Math.max(searchViewLayout.getWidth(), searchViewLayout.getHeight());
     Animator animator;
-    if (SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+    View searchItem = appbar.getToolbar().findViewById(R.id.search);
+    searchViewEditText.setText("");
+    if (searchItem != null && SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+      searchViewLayout.setAlpha(1f);
       int[] searchCoords = new int[2];
-      View searchItem =
-          appbar
-              .getToolbar()
-              .findViewById(R.id.search); // It could change position, get it every time
-      searchViewEditText.setText("");
       searchItem.getLocationOnScreen(searchCoords);
       animator =
           ViewAnimationUtils.createCircularReveal(
@@ -565,6 +564,7 @@ public class SearchView {
           @Override
           public void onAnimationEnd(Animator animation) {
             searchViewLayout.setVisibility(View.GONE);
+            searchViewLayout.setAlpha(1f);
             enabled = false;
             InputMethodManager inputMethodManager =
                 (InputMethodManager) mainActivity.getSystemService(INPUT_METHOD_SERVICE);

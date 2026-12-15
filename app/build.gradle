@@ -30,8 +30,8 @@ android {
         applicationId "com.amaze.filemanager"
         minSdkVersion libs.versions.minSdk.get().toInteger()
         targetSdkVersion libs.versions.targetSdk.get().toInteger()
-        versionCode 125
-        versionName "3.11.3"
+        versionCode 127
+        versionName "3.11.4"
         multiDexEnabled true
 
         vectorDrawables.useSupportLibrary = true
@@ -65,7 +65,8 @@ android {
         release {
             signingConfig signingConfigs.release
 
-            minifyEnabled true
+            minifyEnabled false
+            shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard.cfg'
             buildConfigField "String", "CRYPTO_IV", "\"LxbHiJhhUXcj\""
         }
@@ -258,6 +259,7 @@ dependencies {
     implementation project(':commons_compress_7z')
     implementation project(':file_operations')
     implementation project(':portscanner')
+    implementation project(':app-updater')
 
     implementation libs.kotlin.stdlib.jdk8
     implementation libs.acra.core
@@ -335,6 +337,7 @@ if (propFile.canRead()) {
         android.signingConfigs.release.storePassword = props['STORE_PASSWORD']
         android.signingConfigs.release.keyAlias = props['KEY_ALIAS']
         android.signingConfigs.release.keyPassword = props['KEY_PASSWORD']
+        android.buildTypes.debug.signingConfig = android.signingConfigs.release
     } else {
         println 'signing.properties found but some entries are missing'
         android.buildTypes.release.signingConfig = null

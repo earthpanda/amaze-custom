@@ -65,7 +65,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         tools:replace="android:label"
-        android:label="@string/appbar_name"
+        android:label="@string/app_custom_name"
         android:requestLegacyExternalStorage="true"
         android:banner="@drawable/about_header"
         android:localeConfig="@xml/locales_config"
@@ -81,7 +81,7 @@
             android:windowSoftInputMode="adjustPan"
            >
 
-            <intent-filter android:label="@string/appbar_name">
+            <intent-filter android:label="@string/app_custom_name">
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
@@ -150,9 +150,26 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
 
+            <meta-data
+                android:name="com.gentv.tv.home.PROTOCOL_MAJOR"
+                android:value="1" />
+            <meta-data
+                android:name="com.gentv.tv.home.CONTENT_SERVICE"
+                android:value="com.amaze.filemanager.home.HomeContentService" />
+            <meta-data
+                android:name="com.gentv.tv.home.DEFAULT_GRID"
+                android:resource="@xml/home_default_grid" />
             <meta-data android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <service
+            android:name=".home.HomeContentService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.gentv.tv.home.BIND_CONTENT" />
+            </intent-filter>
+        </service>
 
         <activity
             android:exported="true"
@@ -334,7 +351,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}"
+            android:authorities="${applicationId};${applicationId}.appupdates"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
