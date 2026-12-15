@@ -431,7 +431,7 @@ public class BottomBar implements View.OnTouchListener {
                     fullPathAnim.setText(Utils.differenceStrings(oldPath, newPath));
                     // fullPathText.setText(oldPath);
 
-                    scroll.post(() -> pathScroll.fullScroll(View.FOCUS_RIGHT));
+                    scroll.post(() -> scrollPath(pathScroll, View.FOCUS_RIGHT));
                   }
 
                   @Override
@@ -455,7 +455,7 @@ public class BottomBar implements View.OnTouchListener {
                     fullPathAnim.setVisibility(View.GONE);
                     fullPathText.setText(newPath);
 
-                    scroll.post(() -> pathScroll.fullScroll(View.FOCUS_RIGHT));
+                    scroll.post(() -> scrollPath(pathScroll, View.FOCUS_RIGHT));
                   }
 
                   @Override
@@ -465,7 +465,7 @@ public class BottomBar implements View.OnTouchListener {
                     fullPathAnim.setText(Utils.differenceStrings(newPath, oldPath));
                     fullPathText.setText(newPath);
 
-                    scroll.post(() -> pathScroll.fullScroll(View.FOCUS_LEFT));
+                    scroll.post(() -> scrollPath(pathScroll, View.FOCUS_LEFT));
                   }
                 })
             .setStartDelay(PATH_ANIM_START_DELAY)
@@ -483,7 +483,7 @@ public class BottomBar implements View.OnTouchListener {
                     super.onAnimationStart(animation);
                     fullPathAnim.setVisibility(View.VISIBLE);
                     fullPathText.setText("");
-                    scroll.post(() -> pathScroll.fullScroll(View.FOCUS_RIGHT));
+                    scroll.post(() -> scrollPath(pathScroll, View.FOCUS_RIGHT));
                   }
 
                   @Override
@@ -521,7 +521,7 @@ public class BottomBar implements View.OnTouchListener {
                     fullPathAnim.setText(oldPath);
                     fullPathText.setText("");
 
-                    scroll.post(() -> pathScroll.fullScroll(View.FOCUS_LEFT));
+                    scroll.post(() -> scrollPath(pathScroll, View.FOCUS_LEFT));
                   }
 
                   @Override
@@ -555,7 +555,7 @@ public class BottomBar implements View.OnTouchListener {
                                 // we should not be having anything here in path bar
                                 fullPathAnim.setVisibility(View.VISIBLE);
                                 fullPathText.setText("");
-                                scroll.post(() -> pathScroll.fullScroll(View.FOCUS_RIGHT));
+                                scroll.post(() -> scrollPath(pathScroll, View.FOCUS_RIGHT));
                               }
                             })
                         .start();
@@ -576,8 +576,18 @@ public class BottomBar implements View.OnTouchListener {
     }
   }
 
+  private void scrollPath(HorizontalScrollView bar, int direction) {
+    // fullScroll also moves keyboard focus away from the selected file.
+    if (bar.getContext().getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) {
+      int end = bar.getChildCount() == 0 ? 0 : bar.getChildAt(0).getWidth();
+      bar.scrollTo(direction == View.FOCUS_RIGHT ? end : 0, 0);
+    } else {
+      bar.fullScroll(direction);
+    }
+  }
+
   private void sendScroll(final HorizontalScrollView scrollView) {
-    new Handler().postDelayed(() -> scrollView.fullScroll(View.FOCUS_RIGHT), 100);
+    new Handler().postDelayed(() -> scrollPath(scrollView, View.FOCUS_RIGHT), 100);
   }
 
   @Override

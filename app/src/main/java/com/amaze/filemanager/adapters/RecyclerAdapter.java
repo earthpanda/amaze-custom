@@ -104,6 +104,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.view.KeyEvent;
+import com.amaze.filemanager.ui.views.drawer.CustomNavigationView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -152,6 +153,7 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
   private RecyclerViewPreloader<IconDataParcelable> preloader;
   private RecyclerPreloadSizeProvider sizeProvider;
   private RecyclerPreloadModelProvider modelProvider;
+  private final boolean television;
   @NonNull private final Context context;
   private final LayoutInflater mInflater;
   private final float minRowHeight;
@@ -193,6 +195,7 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
     this.preferenceActivity = preferenceActivity;
     this.mainFragment = mainFragment;
+    television = mainFragment.isTelevision();
     this.utilsProvider = utilsProvider;
     this.context = context;
     this.sharedPrefs = sharedPrefs;
@@ -772,8 +775,20 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     Utils.configureTitleMarquee(holder.txtTitle, enableMarquee);
 
     final boolean isBackButton = getItemsDigested().get(position).specialType == TYPE_BACK;
-    if (isBackButton) {
-      holder.about.setVisibility(View.GONE);
+    holder.about.setVisibility(isBackButton ? View.GONE : View.VISIBLE);
+    if (television) {
+      holder.genericIcon.setFocusable(false);
+      if (holder.pictureIcon != null) holder.pictureIcon.setFocusable(false);
+      if (holder.apkIcon != null) holder.apkIcon.setFocusable(false);
+      holder.baseItemView.setForeground(context.getDrawable(R.drawable.file_focus));
+      holder.about.setForeground(context.getDrawable(R.drawable.file_focus));
+      holder.baseItemView.setOnKeyListener(
+          (v, key, event) -> {
+            if (key != KeyEvent.KEYCODE_DPAD_LEFT
+                || !mainFragment.getMainFragmentViewModel().isList()) return false;
+            CustomNavigationView sidebar = mainFragment.getMainActivity().findViewById(R.id.navigation);
+            return event.getAction() == KeyEvent.ACTION_DOWN && sidebar.focusFromFile(v);
+          });
     }
 
     if (!this.stoppedAnimation && !getItemsDigested().get(position).getAnimating()) {
@@ -816,14 +831,15 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
           clearActiveTeleportHighlight();
           if (hasPendingPasteOperation()) return false;
           if (!isBackButton) {
-            if (dragAndDropPreference == PreferencesConstants.PREFERENCE_DRAG_DEFAULT
+            if ((television && !p1.isInTouchMode())
+                || dragAndDropPreference == PreferencesConstants.PREFERENCE_DRAG_DEFAULT
                 || (dragAndDropPreference == PreferencesConstants.PREFERENCE_DRAG_TO_MOVE_COPY
                     && getItemsDigested().get(holder.getAdapterPosition()).getChecked()
                         != ListItem.CHECKED)) {
               mainFragment.registerListItemChecked(
                   holder.getAdapterPosition(), holder.checkImageView);
             }
-            initDragListener(position, p1, holder);
+            if (!television || p1.isInTouchMode()) initDragListener(position, p1, holder);
           }
           return true;
         });
@@ -1108,14 +1124,15 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
           clearActiveTeleportHighlight();
           if (hasPendingPasteOperation()) return false;
           if (!isBackButton) {
-            if (dragAndDropPreference == PreferencesConstants.PREFERENCE_DRAG_DEFAULT
+            if ((television && !p1.isInTouchMode())
+                || dragAndDropPreference == PreferencesConstants.PREFERENCE_DRAG_DEFAULT
                 || (dragAndDropPreference == PreferencesConstants.PREFERENCE_DRAG_TO_MOVE_COPY
                     && getItemsDigested().get(holder.getAdapterPosition()).getChecked()
                         != ListItem.CHECKED)) {
               mainFragment.registerListItemChecked(
                   holder.getAdapterPosition(), holder.checkImageViewGrid);
             }
-            initDragListener(position, p1, holder);
+            if (!television || p1.isInTouchMode()) initDragListener(position, p1, holder);
           }
           return true;
         });

@@ -27,7 +27,14 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.AttributeSet;
+import android.view.KeyEvent;
 import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+
+import com.amaze.filemanager.R;
+
+import java.lang.ref.WeakReference;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -38,6 +45,33 @@ public class CustomNavigationView extends NavigationView
 
   private OnNavigationItemSelectedListener subclassListener;
   private int checkedId = -1;
+  private WeakReference<View> fileFocus = new WeakReference<>(null);
+
+  public boolean focusFromFile(View file) {
+    if (!isShown() || !getGlobalVisibleRect(new android.graphics.Rect())) return false;
+    ViewGroup menu = findViewById(com.google.android.material.R.id.design_navigation_view);
+    if (menu == null) return false;
+    View target = null;
+    for (int i = 0; i < menu.getChildCount(); i++) {
+      View row = menu.getChildAt(i);
+      if (!row.isFocusable() || !row.isClickable() || row.getBottom() <= 0) continue;
+      row.setForeground(getContext().getDrawable(R.drawable.file_focus));
+      if (target == null || row.getId() == checkedId) target = row;
+    }
+    if (target == null || !target.requestFocus()) return false;
+    fileFocus = new WeakReference<>(file);
+    return true;
+  }
+
+  @Override
+  public boolean dispatchKeyEvent(KeyEvent event) {
+    View file = fileFocus.get();
+    if (file != null && file.isShown() && event.getAction() == KeyEvent.ACTION_DOWN
+        && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT && file.requestFocus()) {
+      return true;
+    }
+    return super.dispatchKeyEvent(event);
+  }
 
   public CustomNavigationView(Context context, AttributeSet attrs) {
     super(context, attrs);

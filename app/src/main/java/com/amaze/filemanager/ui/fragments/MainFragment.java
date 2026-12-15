@@ -95,6 +95,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.UriPermission;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -122,6 +123,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -485,6 +487,7 @@ public class MainFragment extends Fragment
             adapter.toggleChecked(position, imageView);
           } else {
             computeScroll();
+            scrolls.get(getCurrentPath()).putString("focusedPath", layoutElementParcelable.desc);
             loadlist(path, false, mainFragmentViewModel.getOpenMode(), false);
           }
         } else if (layoutElementParcelable.desc.endsWith(CryptUtil.CRYPT_EXTENSION)
@@ -937,6 +940,10 @@ public class MainFragment extends Fragment
       }
     }
 
+    if (isTelevision()) {
+      Bundle saved = back ? scrolls.get(getCurrentPath()) : null;
+      restoreFileFocus(saved == null ? null : saved.getString("focusedPath"));
+    }
     requireMainActivity().updatePaths(mainFragmentViewModel.getNo());
     requireMainActivity().showFab();
     requireMainActivity().getAppbar().getAppbarLayout().setExpanded(true);
@@ -1103,6 +1110,42 @@ public class MainFragment extends Fragment
           if (!f.isDirectory()) {
             textfield.setSelection(f.getNameString(getContext()).length());
           }
+        });
+  }
+
+  public boolean isTelevision() {
+    return requireContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+  }
+
+  private void restoreFileFocus(@Nullable String path) {
+    RecyclerView files = listView;
+    OneShotPreDrawListener.add(
+        files,
+        () -> {
+          if (!isAdded() || files != listView || requireMainActivity().getCurrentMainFragment() != this
+              || requireMainActivity().getAppbar().getSearchView().isEnabled()) return;
+          if (!files.isShown()) {
+            nofilesview.findViewById(R.id.no_files_relative).requestFocus();
+            return;
+          }
+          ItemViewHolder first = null;
+          for (int i = 0; i < files.getChildCount(); i++) {
+            View child = files.getChildAt(i);
+            RecyclerView.ViewHolder row = files.getChildViewHolder(child);
+            int position = row.getAdapterPosition();
+            if (!(row instanceof ItemViewHolder) || position == RecyclerView.NO_POSITION
+                || child.getBottom() <= files.getPaddingTop() || child.getTop() >= files.getHeight()) {
+              continue;
+            }
+            ItemViewHolder item = (ItemViewHolder) row;
+            if (first == null) first = item;
+            LayoutElementParcelable entry = adapter.getItemsDigested().get(position).getLayoutElementParcelable();
+            if (path != null && entry != null && path.equals(entry.desc)) {
+              item.baseItemView.requestFocus();
+              return;
+            }
+          }
+          if (first != null) first.baseItemView.requestFocus();
         });
   }
 
